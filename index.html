@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QT-Rechner</title>
+    
+    <!--
+    <script src="script.js"></script>
+    <link rel="stylesheet" href="style.css">
+    -->
+    <style>
+        
+:root {
+    --primary: #007bff;
+    --secondary: #6c757d;
+    --success: #28a745;
+    --bg: #f8f9fa;
+}
+body {
+    font-family: 'Segoe UI',sans-serif;
+    background: var(--bg);
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+}
+.card {
+    background: white;
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+.hidden {
+    display: none;
+}
+h2 {
+    color: #333;
+    margin-bottom: 1.5rem;
+}
+input {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font-size: 1rem;
+}
+button {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: 0.3s;
+}
+.btn-start {
+    background: var(--primary);
+    color: white;
+}
+.btn-calc {
+    background: var(--success);
+    color: white;
+}
+.btn-history {
+    background: var(--secondary);
+    color: white;
+}
+.btn-back {
+    background: transparent;
+    color: var(--secondary);
+    text-decoration: underline;
+}
+.result {
+    margin-top: 20px;
+    padding: 15px;
+    background: #e9ecef;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 1.2rem;
+    color: #333;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 15px;
+    font-size: 0.9rem;
+}
+th, td {
+    border-bottom: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div id="page-start">
+            <h2>QT-Konverter</h2>
+            <button class="btn-start" onclick="showPage('page-calc')">Start Messen</button>
+            <button class="btn-history" onclick="showHistory()">Historie ansehen</button>
+        </div>
+        <div id="page-calc" class="hidden">
+            <h2>Messung</h2>
+            <p>QTnon-paced = 139.23 + 0.55 x QTpaced</p>
+            <input type="number" id="qtPaced" placeholder="QTpaced Wert eingeben (ms)" step="any">
+            <button class="btn-calc" onclick="calculate()">Berechnen</button>
+            <div id="result-box" class="hidden">
+                <div class="result">QTnon-paced: <span id="res-val"></span> ms</div>
+                <button class="btn-start" onclick="resetCalc()">Neue Messung</button>
+            </div>
+            <button class="btn-back" onclick="showPage('page-start')">Zurück</button>
+        </div>
+        <div id="page-history" class="hidden">
+            <h2>Historie</h2>
+            <div id="history-list"></div>
+            <button class="btn-back" onclick="showPage('page-start')">Zurück</button>
+            <button class="btn-back" style="color:red" onclick="clearHistory()">Historie löschen</button>
+        </div>
+    </div>
+    <script>
+        function showPage(id) {
+        document.querySelectorAll('.card > div').forEach(div => div.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+    }
+    function calculate() {
+        const qtPaced = parseFloat(document.getElementById('qtPaced').value);
+        if (isNaN(qtPaced)) return alert("Bitte einen gültigen Wert eingeben");
+        const result = 139.23 + (0.55 * qtPaced);
+        const formattedResult = result.toFixed(2);
+        document.getElementById('res-val').innerText = formattedResult;
+        document.getElementById('result-box').classList.remove('hidden');
+        // In Historie speichern
+        saveToHistory(qtPaced, formattedResult);
+    }
+    function resetCalc() {
+        document.getElementById('qtPaced').value = '';
+        document.getElementById('result-box').classList.add('hidden');
+    }
+    function saveToHistory(input, output) {
+        let history = JSON.parse(localStorage.getItem('qt_history') || '[]');
+        history.unshift({ date: new Date().toLocaleString(), input, output });
+        localStorage.setItem('qt_history', JSON.stringify(history.slice(0, 10))); // Max 10 Einträge
+    }
+    function showHistory() {
+        const history = JSON.parse(localStorage.getItem('qt_history') || '[]');
+        let html = '<table><tr><th>Datum</th><th>Paced</th><th>Ergebnis</th></tr>';
+            if(history.length === 0) {
+                html = '<p>Keine Messungen vorhanden.</p>';
+            } else {
+                history.forEach(item => {
+                    html += `<tr><td>${item.date}</td><td>${item.input}</td><td>${item.output}</td></tr>`;
+                });
+                html += '</table>';
+            }
+            document.getElementById('history-list').innerHTML = html;
+            showPage('page-history');
+        }
+        function clearHistory() {
+            if(confirm("Historie wirklich löschen?")) {
+                localStorage.removeItem('qt_history');
+                showHistory();
+            }
+        }
+    </script>
+   </body>
+</html>
